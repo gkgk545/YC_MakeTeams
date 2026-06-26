@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎒 요리조리 모둠 해결사 - 캔디 파스텔 모둠 편성기</title>
+  <!-- Google Fonts: Gowun Dodum -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  
+  <!-- CDN Libraries -->
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <!-- SheetJS (XLSX) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- html2canvas -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+  <style>
+    /* CSS Reset & Variables */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Gowun Dodum', 'Outfit', sans-serif;
+    }
+
+    :root {
+      --bg-color: #FFFDF5;
+      --border-color: #2D3748;
+      --card-shadow: 6px 6px 0px #2D3748;
+      --btn-shadow: 4px 4px 0px #2D3748;
+      
+      /* Candy Pastel Colors */
+      --candy-pink: #FFEAEF;
+      --candy-mint: #E1F8F2;
+      --candy-lavender: #EBE5FF;
+      --candy-yellow: #FFF9DB;
+      --candy-sky: #E0F2FE;
+      --candy-orange: #FFEAD2;
+      --white: #FFFFFF;
+      --text-dark: #2D3748;
+      --text-muted: #718096;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      background-image: 
+        radial-gradient(#FFEAEF 1.2px, transparent 1.2px), 
+        radial-gradient(#E1F8F2 1.2px, var(--bg-color) 1.2px);
+      background-size: 32px 32px;
+      background-position: 0 0, 16px 16px;
+      color: var(--text-dark);
+      padding: 24px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Container & Header */
+    .app-container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 8px;
+      background: var(--candy-yellow);
+      border: 3px solid var(--border-color);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: var(--card-shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    header::after {
+      content: '';
+      position: absolute;
+      top: -10px;
+      right: -10px;
+      width: 50px;
+      height: 50px;
+      background: var(--candy-pink);
+      border: 3px solid var(--border-color);
+      border-radius: 50%;
+    }
+
+    .app-title {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--text-dark);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .app-subtitle {
+      font-size: 1.1rem;
+      color: var(--text-muted);
+    }
+
+    /* Grid Layout */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Base Card Style (Comic-Brutalism) */
+    .comic-card {
+      background: var(--white);
+      border: 3px solid var(--border-color);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: var(--card-shadow);
+      margin-bottom: 24px;
+      position: relative;
+    }
+
+    .card-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 2px dashed var(--border-color);
+      padding-bottom: 10px;
+    }
+
+    /* Form Elements */
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 6px;
+      font-size: 0.95rem;
+    }
+
+    .textarea-input {
+      width: 100%;
+      height: 120px;
+      border: 3px solid var(--border-color);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.95rem;
+      resize: none;
+      outline: none;
+      transition: all 0.2s ease;
+      background: #FAFAFA;
+    }
+
+    .textarea-input:focus {
+      background: var(--white);
+      box-shadow: 0 0 0 3px var(--candy-lavender);
+    }
+
+    /* File Drag & Drop */
+    .file-dropzone {
+      border: 3px dashed var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      background: var(--candy-mint);
+      cursor: pointer;
+      margin-bottom: 12px;
+      transition: transform 0.2s ease, background 0.2s ease;
+      font-weight: bold;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .file-dropzone:hover {
+      background: #cbf5eb;
+      transform: scale(0.98);
+    }
+
+    .file-dropzone input {
+      display: none;
+    }
+
+    .file-dropzone i {
+      font-size: 24px;
+    }
+
+    /* Options & Toggles */
+    .toggle-group {
+      display: flex;
+      border: 3px solid var(--border-color);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .toggle-btn {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      background: var(--white);
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      outline: none;
+    }
+
+    .toggle-btn:not(:last-child) {
+      border-right: 3px solid var(--border-color);
+    }
+
+    .toggle-btn.active {
+      background: var(--candy-lavender);
+    }
+
+    .number-selector {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .number-btn {
+      width: 40px;
+      height: 40px;
+      border: 3px solid var(--border-color);
+      border-radius: 10px;
+      background: var(--white);
+      font-weight: bold;
+      font-size: 1.2rem;
+      cursor: pointer;
+      box-shadow: 2px 2px 0px var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.1s ease;
+    }
+
+    .number-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 0px 0px 0px var(--border-color);
+    }
+
+    .number-input {
+      flex: 1;
+      height: 40px;
+      border: 3px solid var(--border-color);
+      border-radius: 10px;
+      text-align: center;
+      font-size: 1.1rem;
+      font-weight: bold;
+      outline: none;
+    }
+
+    /* Action Buttons */
+    .primary-btn {
+      width: 100%;
+      padding: 14px;
+      background: var(--candy-pink);
+      border: 3px solid var(--border-color);
+      border-radius: 14px;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text-dark);
+      cursor: pointer;
+      box-shadow: var(--btn-shadow);
+      transition: all 0.1s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .primary-btn:hover {
+      background: #ffd3de;
+    }
+
+    .primary-btn:active {
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0px var(--border-color);
+    }
+
+    /* Absentee/Exclude Area */
+    .absentee-container {
+      margin-top: 16px;
+      max-height: 200px;
+      overflow-y: auto;
+      border: 3px solid var(--border-color);
+      border-radius: 12px;
+      padding: 10px;
+      background: #FAFAFA;
+    }
+
+    .absentee-title {
+      font-weight: bold;
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .absentee-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .absentee-chip {
+      background: var(--white);
+      border: 2px solid var(--border-color);
+      border-radius: 20px;
+      padding: 4px 10px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      user-select: none;
+      transition: all 0.2s ease;
+    }
+
+    .absentee-chip.excluded {
+      background: #E2E8F0;
+      border-color: var(--text-muted);
+      color: var(--text-muted);
+      text-decoration: line-through;
+    }
+
+    .absentee-chip input {
+      display: none;
+    }
+
+    /* Right Panel Layout (Results / Empty Board) */
+    .results-panel {
+      min-height: 400px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: var(--white);
+      border: 3px dashed var(--border-color);
+      border-radius: 20px;
+      padding: 40px;
+      color: var(--text-muted);
+      gap: 16px;
+    }
+
+    .empty-state i {
+      font-size: 48px;
+      color: var(--text-muted);
+    }
+
+    /* Action bar for results */
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+    }
+
+    .sub-btn {
+      padding: 8px 16px;
+      border: 3px solid var(--border-color);
+      border-radius: 10px;
+      font-weight: bold;
+      background: var(--white);
+      cursor: pointer;
+      box-shadow: 2px 2px 0px var(--border-color);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.1s ease;
+    }
+
+    .sub-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 0px 0px 0px var(--border-color);
+    }
+
+    .btn-sky { background: var(--candy-sky); }
+    .btn-mint { background: var(--candy-mint); }
+    .btn-orange { background: var(--candy-orange); }
+
+    /* Results Board Grid */
+    .groups-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 20px;
+    }
+
+    .group-card {
+      background: var(--white);
+      border: 3px solid var(--border-color);
+      border-radius: 16px;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: transform 0.2s ease;
+      min-height: 180px;
+    }
+
+    .group-card.drag-over {
+      border-color: #3182CE;
+      transform: scale(1.02);
+      box-shadow: 0 0 10px rgba(49, 130, 206, 0.3);
+    }
+
+    .group-card-header {
+      padding: 10px 14px;
+      font-weight: bold;
+      border-bottom: 3px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    /* Cycle colors for group headers */
+    .group-card:nth-child(5n+1) .group-card-header { background: var(--candy-pink); }
+    .group-card:nth-child(5n+2) .group-card-header { background: var(--candy-mint); }
+    .group-card:nth-child(5n+3) .group-card-header { background: var(--candy-lavender); }
+    .group-card:nth-child(5n+4) .group-card-header { background: var(--candy-yellow); }
+    .group-card:nth-child(5n+5) .group-card-header { background: var(--candy-sky); }
+
+    .group-name-input {
+      border: none;
+      background: transparent;
+      font-weight: 800;
+      font-size: 1.05rem;
+      width: 130px;
+      color: var(--text-dark);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .group-name-input:focus {
+      background: var(--white);
+      border-bottom: 2px solid var(--border-color);
+    }
+
+    .group-count-badge {
+      font-size: 0.8rem;
+      background: rgba(0,0,0,0.06);
+      padding: 2px 6px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-color);
+    }
+
+    .group-card-body {
+      padding: 14px;
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #FCFCFC;
+    }
+
+    /* Student Draggable Chips */
+    .student-item {
+      background: var(--white);
+      border: 2px solid var(--border-color);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.95rem;
+      cursor: grab;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 2px 2px 0px rgba(0,0,0,0.1);
+      user-select: none;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .student-item:hover {
+      transform: translateY(-1px);
+      box-shadow: 3px 3px 0px rgba(0,0,0,0.15);
+    }
+
+    .student-item:active {
+      cursor: grabbing;
+    }
+
+    .student-item.dragging {
+      opacity: 0.4;
+      border-style: dashed;
+    }
+
+    .student-item.leader {
+      border: 2px solid #D69E2E;
+      background: #FFFDF0;
+      font-weight: bold;
+    }
+
+    .crown-btn {
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      color: #CBD5E0;
+      transition: color 0.2s ease;
+      display: flex;
+      align-items: center;
+    }
+
+    .crown-btn:hover {
+      color: #ECC94B;
+    }
+
+    .student-item.leader .crown-btn {
+      color: #D69E2E;
+    }
+
+    /* Shuffle Loading Overlay Animation */
+    .shuffle-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(255, 253, 245, 0.95);
+      z-index: 1000;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+    }
+
+    .shuffle-box {
+      width: 320px;
+      height: 180px;
+      background: var(--white);
+      border: 4px solid var(--border-color);
+      border-radius: 24px;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .shuffle-card {
+      padding: 12px 24px;
+      font-size: 2rem;
+      font-weight: 800;
+      border: 3px solid var(--border-color);
+      background: var(--candy-pink);
+      border-radius: 16px;
+      box-shadow: 4px 4px 0px var(--border-color);
+      animation: bounceCard 0.4s infinite alternate ease-in-out;
+    }
+
+    @keyframes bounceCard {
+      0% { transform: translateY(0) rotate(-2deg); }
+      100% { transform: translateY(-10px) rotate(2deg); }
+    }
+
+    .shuffle-text {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--text-dark);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dots::after {
+      content: '.';
+      animation: loadingDots 1.5s infinite steps(4);
+    }
+
+    @keyframes loadingDots {
+      0% { content: ''; }
+      25% { content: '.'; }
+      50% { content: '..'; }
+      75% { content: '...'; }
+    }
+
+    /* Instructions / Guide Panel */
+    .guide-card {
+      margin-top: 16px;
+      background: #F8FAFC;
+    }
+
+    .guide-list {
+      margin-left: 20px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    
+    <!-- Header -->
+    <header>
+      <div class="app-title">
+        <i data-lucide="backpack" style="width: 32px; height: 32px; color: var(--text-dark);"></i>
+        요리조리 모둠 해결사
+      </div>
+      <div class="app-subtitle">캔디 파스텔 감성으로 쉽고 재미있게 구성하는 모둠 편성기 🎨</div>
+    </header>
+
+    <!-- Main Grid -->
+    <div class="main-grid">
+      
+      <!-- Left Panel (Inputs & Settings) -->
+      <div>
+        <!-- Card 1: 명단 입력 -->
+        <div class="comic-card">
+          <div class="card-title">
+            <i data-lucide="users"></i>
+            인원 명단 입력
+          </div>
+          
+          <!-- File Dropzone -->
+          <div class="file-dropzone" id="dropzone">
+            <i data-lucide="file-spreadsheet" style="color: #15803D;"></i>
+            <span>엑셀/CSV 파일 올리기</span>
+            <span style="font-size:0.75rem; font-weight:normal; color: var(--text-muted);">여기에 파일을 끌어다 놓으세요</span>
+            <input type="file" id="fileInput" accept=".xlsx, .xls, .csv">
+          </div>
+
+          <!-- Manual Text Box -->
+          <div class="form-group">
+            <label class="form-label" for="namesInput">이름 목록 직접 입력</label>
+            <textarea 
+              id="namesInput" 
+              class="textarea-input" 
+              placeholder="이름을 줄바꿈이나 쉼표(,)로 구분해서 입력해주세요.&#10;예:&#10;김철수, 이영희, 박민수&#10;최수민"
+            ></textarea>
+          </div>
+
+          <!-- Absentee Checkboxes -->
+          <div id="absenteeSection" style="display: none;">
+            <div class="absentee-title">
+              <span>제외/결석생 임시 선택</span>
+              <span id="activeCount" style="font-size:0.8rem; font-weight:normal; color: var(--text-muted);">0명 선택됨</span>
+            </div>
+            <div class="absentee-container">
+              <div class="absentee-chips" id="absenteeChips">
+                <!-- Checkboxes dynamically added -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: 모둠 설정 -->
+        <div class="comic-card">
+          <div class="card-title">
+            <i data-lucide="sliders"></i>
+            모둠 편성 설정
+          </div>
+
+          <!-- Group Type Toggle -->
+          <div class="toggle-group">
+            <button class="toggle-btn active" id="modeGroupCount" onclick="setMode('count')">모둠 개수 기준</button>
+            <button class="toggle-btn" id="modeGroupSize" onclick="setMode('size')">모둠당 인원 기준</button>
+          </div>
+
+          <!-- Number selector -->
+          <div class="form-group">
+            <label class="form-label" id="settingLabel" for="targetNumber">나눌 모둠 개수</label>
+            <div class="number-selector">
+              <button class="number-btn" onclick="adjustNumber(-1)">-</button>
+              <input type="number" id="targetNumber" class="number-input" value="4" min="1">
+              <button class="number-btn" onclick="adjustNumber(1)">+</button>
+            </div>
+          </div>
+
+          <!-- Generate Button -->
+          <button class="primary-btn" onclick="generateGroups()">
+            <i data-lucide="sparkles"></i>
+            모둠 편성 시작!
+          </button>
+        </div>
+
+        <!-- Card 3: 간단 가이드 -->
+        <div class="comic-card guide-card">
+          <div class="card-title" style="font-size: 1rem; margin-bottom: 10px; padding-bottom: 6px;">
+            <i data-lucide="help-circle"></i>
+            이용 팁 & 가이드
+          </div>
+          <ul class="guide-list">
+            <li>명단을 넣으면 결석생 체크 박스가 활성화됩니다.</li>
+            <li>편성 완료 후, 학생 카드를 <b>마우스로 끌어서(Drag & Drop)</b> 다른 모둠으로 자유롭게 옮길 수 있습니다.</li>
+            <li>모둠 카드 제목을 클릭해 이름을 바꿀 수 있습니다.</li>
+            <li>학생 이름 옆의 <b>왕관 아이콘</b>을 누르면 조장으로 임명됩니다.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Right Panel (Results Board) -->
+      <div class="results-panel" id="resultsPanel">
+        <!-- Empty state default -->
+        <div class="empty-state" id="emptyState">
+          <i data-lucide="calendar"></i>
+          <div>
+            <h3 style="font-weight:800; font-size:1.2rem; margin-bottom: 6px; color: var(--text-dark);">아직 편성된 모둠이 없어요</h3>
+            <p style="font-size:0.9rem;">왼쪽 명단과 모둠 개수 설정을 입력하고 <b>[모둠 편성 시작!]</b>을 눌러보세요.</p>
+          </div>
+        </div>
+
+        <!-- Real Results Section -->
+        <div id="resultsContent" style="display: none; width: 100%;">
+          <div class="action-bar">
+            <div style="font-weight: 800; font-size: 1.2rem; display: flex; align-items: center; gap: 6px;">
+              <i data-lucide="trophy" style="color: #ECC94B;"></i>
+              편성 결과 보드
+            </div>
+            
+            <div class="action-buttons">
+              <button class="sub-btn btn-sky" onclick="copyResultsToClipboard()">
+                <i data-lucide="copy"></i> 텍스트 복사
+              </button>
+              <button class="sub-btn btn-mint" onclick="exportToExcel()">
+                <i data-lucide="download"></i> 엑셀 저장
+              </button>
+              <button class="sub-btn btn-orange" onclick="exportToImage()">
+                <i data-lucide="image"></i> 이미지 저장
+              </button>
+            </div>
+          </div>
+
+          <!-- Cards Grid -->
+          <div class="groups-grid" id="groupsGrid">
+            <!-- Group cards added dynamically -->
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Shuffle Loading Overlay -->
+  <div class="shuffle-overlay" id="shuffleOverlay">
+    <div class="shuffle-box">
+      <div class="shuffle-card" id="shuffleCardName">김민수</div>
+    </div>
+    <div class="shuffle-text">
+      요리조리 모둠을 섞는 중<span class="dots"></span>
+    </div>
+  </div>
+
+  <script>
+    // Constants & Global State
+    let state = {
+      namesList: [],         // All parsed names
+      excludedNames: [],     // Names designated as absent
+      groupMode: 'count',    // 'count' or 'size'
+      targetNumber: 4,       // Target count value or size value
+      groups: []             // Generated groups data: [{ id: 0, name: '1조', members: [{ name: 'A', isLeader: false }] }]
+    };
+
+    // DOM Elements Cache
+    const namesInput = document.getElementById('namesInput');
+    const absenteeSection = document.getElementById('absenteeSection');
+    const absenteeChips = document.getElementById('absenteeChips');
+    const activeCount = document.getElementById('activeCount');
+    const settingLabel = document.getElementById('settingLabel');
+    const targetNumberInput = document.getElementById('targetNumber');
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const emptyState = document.getElementById('emptyState');
+    const resultsContent = document.getElementById('resultsContent');
+    const groupsGrid = document.getElementById('groupsGrid');
+    const shuffleOverlay = document.getElementById('shuffleOverlay');
+    const shuffleCardName = document.getElementById('shuffleCardName');
+
+    // Drag-and-drop state
+    let dragSrcStudentIndex = null;
+    let dragSrcGroupIndex = null;
+
+    // Initialize application
+    window.addEventListener('DOMContentLoaded', () => {
+      // Initialize lucide icons
+      lucide.createIcons();
+
+      // Read from LocalStorage
+      const savedNames = localStorage.getItem('yc-pickgroup-names');
+      const savedExcluded = localStorage.getItem('yc-pickgroup-excluded');
+      const savedSettings = localStorage.getItem('yc-pickgroup-settings');
+
+      if (savedNames) {
+        namesInput.value = savedNames;
+        parseNames(savedNames);
+      }
+
+      if (savedExcluded) {
+        try {
+          state.excludedNames = JSON.parse(savedExcluded);
+        } catch (e) {
+          state.excludedNames = [];
+        }
+      }
+
+      if (savedSettings) {
+        try {
+          const parsed = JSON.parse(savedSettings);
+          state.groupMode = parsed.groupMode || 'count';
+          state.targetNumber = parsed.targetNumber || 4;
+          targetNumberInput.value = state.targetNumber;
+          updateModeUI();
+        } catch (e) {}
+      }
+
+      renderAbsenteeChips();
+
+      // Setup Listeners
+      namesInput.addEventListener('input', (e) => {
+        const val = e.target.value;
+        localStorage.setItem('yc-pickgroup-names', val);
+        parseNames(val);
+        renderAbsenteeChips();
+      });
+
+      // File upload setup
+      dropzone.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', handleFileSelect);
+
+      dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.style.background = '#cbf5eb';
+      });
+
+      dropzone.addEventListener('dragleave', () => {
+        dropzone.style.background = 'var(--candy-mint)';
+      });
+
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.style.background = 'var(--candy-mint)';
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+          fileInput.files = files;
+          handleFileSelect({ target: fileInput });
+        }
+      });
+    });
+
+    // Parse textarea into array of names
+    function parseNames(rawText) {
+      if (!rawText.trim()) {
+        state.namesList = [];
+        return;
+      }
+      // Split by newline or comma or slash
+      const splitNames = rawText.split(/[\n,/\t]+/)
+        .map(n => n.trim())
+        .filter(n => n.length > 0);
+      
+      state.namesList = splitNames;
+    }
+
+    // Handle File upload Excel/CSV
+    function handleFileSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      
+      // Determine file extension
+      const ext = file.name.split('.').pop().toLowerCase();
+      
+      reader.onload = function(event) {
+        const data = new Uint8Array(event.target.result);
+        let workbook;
+        try {
+          workbook = XLSX.read(data, {type: 'array'});
+        } catch (err) {
+          alert('엑셀/CSV 파일을 불러오는 데 실패했습니다.');
+          return;
+        }
+
+        // Get first sheet
+        const sheetName = workbook.SheetNames[0];
+        const sheet = workbook.Sheets[sheetName];
+        
+        // Convert to array of arrays
+        const rows = XLSX.utils.sheet_to_json(sheet, {header: 1});
+        
+        // Parse names from rows
+        let parsed = [];
+        for (let r = 0; r < rows.length; r++) {
+          const cols = rows[r];
+          if (!cols || cols.length === 0) continue;
+          
+          // Check columns
+          // Usually first column contains names, or we look for "이름" / "name" header in the first row
+          const val = cols[0];
+          if (val) {
+            const cleanStr = String(val).trim();
+            if (cleanStr && cleanStr !== "이름" && cleanStr !== "name" && cleanStr !== "Name") {
+              parsed.push(cleanStr);
+            }
+          }
+        }
+
+        if (parsed.length > 0) {
+          // Join names and put in textarea
+          const resultText = parsed.join(', ');
+          namesInput.value = resultText;
+          localStorage.setItem('yc-pickgroup-names', resultText);
+          parseNames(resultText);
+          renderAbsenteeChips();
+          alert(`${parsed.length}명의 학생 명단을 불러왔습니다!`);
+        } else {
+          alert('불러올 수 있는 이름 명단이 엑셀에 없습니다. 첫 번째 열(Column)에 명단이 적혀있는지 확인해주세요.');
+        }
+      };
+
+      reader.readAsArrayBuffer(file);
+    }
+
+    // Render chips for excluding students
+    function renderAbsenteeChips() {
+      absenteeChips.innerHTML = '';
+      if (state.namesList.length === 0) {
+        absenteeSection.style.display = 'none';
+        return;
+      }
+      
+      absenteeSection.style.display = 'block';
+      
+      // Build unique active list of names
+      // Clean excluded lists of names not in namesList
+      state.excludedNames = state.excludedNames.filter(n => state.namesList.includes(n));
+      localStorage.setItem('yc-pickgroup-excluded', JSON.stringify(state.excludedNames));
+
+      state.namesList.forEach((name, index) => {
+        const isExcluded = state.excludedNames.includes(name);
+        const chip = document.createElement('label');
+        chip.className = `absentee-chip ${isExcluded ? 'excluded' : ''}`;
+        
+        const iconName = isExcluded ? 'square' : 'check-square';
+        chip.innerHTML = `
+          <input type="checkbox" ${isExcluded ? 'checked' : ''} onchange="toggleAbsentee('${name}')">
+          <span>${name}</span>
+        `;
+        absenteeChips.appendChild(chip);
+      });
+
+      const activeNamesCount = state.namesList.length - state.excludedNames.length;
+      activeCount.innerText = `총 ${state.namesList.length}명 중 ${state.excludedNames.length}명 결석 (실제 편성 ${activeNamesCount}명)`;
+    }
+
+    // Toggle exclusion status of a student
+    function toggleAbsentee(name) {
+      if (state.excludedNames.includes(name)) {
+        state.excludedNames = state.excludedNames.filter(n => n !== name);
+      } else {
+        state.excludedNames.push(name);
+      }
+      localStorage.setItem('yc-pickgroup-excluded', JSON.stringify(state.excludedNames));
+      renderAbsenteeChips();
+    }
+
+    // Switch between Group Count and Group Size modes
+    function setMode(mode) {
+      state.groupMode = mode;
+      updateModeUI();
+      saveSettings();
+    }
+
+    function updateModeUI() {
+      const modeCountBtn = document.getElementById('modeGroupCount');
+      const modeSizeBtn = document.getElementById('modeGroupSize');
+      
+      if (state.groupMode === 'count') {
+        modeCountBtn.classList.add('active');
+        modeSizeBtn.classList.remove('active');
+        settingLabel.innerText = "나눌 모둠 개수";
+      } else {
+        modeCountBtn.classList.remove('active');
+        modeSizeBtn.classList.add('active');
+        settingLabel.innerText = "모둠당 최대 인원수";
+      }
+    }
+
+    function adjustNumber(val) {
+      let currentVal = parseInt(targetNumberInput.value) || 1;
+      let newVal = Math.max(1, currentVal + val);
+      targetNumberInput.value = newVal;
+      state.targetNumber = newVal;
+      saveSettings();
+    }
+
+    // Listen value changes on target number input
+    targetNumberInput.addEventListener('change', () => {
+      let val = parseInt(targetNumberInput.value) || 1;
+      targetNumberInput.value = Math.max(1, val);
+      state.targetNumber = Math.max(1, val);
+      saveSettings();
+    });
+
+    function saveSettings() {
+      localStorage.setItem('yc-pickgroup-settings', JSON.stringify({
+        groupMode: state.groupMode,
+        targetNumber: state.targetNumber
+      }));
+    }
+
+    // Main Group Distribution Algorithm
+    function generateGroups() {
+      // 1. Get active student list
+      const activeList = state.namesList.filter(n => !state.excludedNames.includes(n));
+      
+      if (activeList.length === 0) {
+        alert('편성할 명단이 비어있거나 모든 학생이 결석으로 지정되었습니다.');
+        return;
+      }
+
+      // Read final settings
+      state.targetNumber = parseInt(targetNumberInput.value) || 1;
+
+      // 2. Perform shuffle (Fisher-Yates)
+      const shuffled = [...activeList];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+
+      // 3. Determine group count
+      let numGroups = 4;
+      if (state.groupMode === 'count') {
+        numGroups = Math.min(state.targetNumber, shuffled.length);
+      } else {
+        const groupSize = Math.max(1, state.targetNumber);
+        numGroups = Math.ceil(shuffled.length / groupSize);
+      }
+
+      // Initialize groups array
+      const newGroups = [];
+      for (let i = 0; i < numGroups; i++) {
+        newGroups.push({
+          id: i,
+          name: `${i + 1}모둠`,
+          members: []
+        });
+      }
+
+      // Distribute students evenly into groups
+      // Example: 11 students, 3 groups -> base size 3, 2 groups have +1
+      const totalStudents = shuffled.length;
+      const baseSize = Math.floor(totalStudents / numGroups);
+      const remainder = totalStudents % numGroups;
+
+      let studentIdx = 0;
+      for (let i = 0; i < numGroups; i++) {
+        // Calculate limit for this group
+        const limit = baseSize + (i < remainder ? 1 : 0);
+        for (let j = 0; j < limit; j++) {
+          if (studentIdx < shuffled.length) {
+            newGroups[i].members.push({
+              name: shuffled[studentIdx],
+              isLeader: false
+            });
+            studentIdx++;
+          }
+        }
+      }
+
+      state.groups = newGroups;
+
+      // 4. Play shuffle animation overlay
+      playShuffleAnimation(() => {
+        // Render completed groups
+        renderResults();
+        
+        // Canvas Confetti
+        confetti({
+          particleCount: 100,
+          spread: 70,
+          origin: { y: 0.6 }
+        });
+      });
+    }
+
+    // Shuffle overlay timer & dynamic label swap
+    function playShuffleAnimation(onComplete) {
+      shuffleOverlay.style.display = 'flex';
+      
+      const duration = 1500; // 1.5 seconds animation
+      const intervalSpeed = 80;
+      let elapsed = 0;
+
+      const animInterval = setInterval(() => {
+        // Show random student names on the card
+        if (state.namesList.length > 0) {
+          const randomIdx = Math.floor(Math.random() * state.namesList.length);
+          shuffleCardName.innerText = state.namesList[randomIdx];
+        }
+        elapsed += intervalSpeed;
+        if (elapsed >= duration) {
+          clearInterval(animInterval);
+          shuffleOverlay.style.display = 'none';
+          onComplete();
+        }
+      }, intervalSpeed);
+    }
+
+    // Render results view
+    function renderResults() {
+      emptyState.style.display = 'none';
+      resultsContent.style.display = 'block';
+      groupsGrid.innerHTML = '';
+
+      state.groups.forEach((group, gIdx) => {
+        const card = document.createElement('div');
+        card.className = 'group-card';
+        card.setAttribute('data-group-idx', gIdx);
+        
+        // Setup Drag & Drop events for target group card
+        card.addEventListener('dragover', handleDragOver);
+        card.addEventListener('dragleave', handleDragLeave);
+        card.addEventListener('drop', handleDrop);
+
+        // Header with editable group name
+        const header = document.createElement('div');
+        header.className = 'group-card-header';
+        header.innerHTML = `
+          <input type="text" class="group-name-input" value="${group.name}" onchange="changeGroupName(${gIdx}, this.value)">
+          <span class="group-count-badge">${group.members.length}명</span>
+        `;
+        card.appendChild(header);
+
+        // Body containing students list
+        const body = document.createElement('div');
+        body.className = 'group-card-body';
+
+        group.members.forEach((member, mIdx) => {
+          const item = document.createElement('div');
+          item.className = `student-item ${member.isLeader ? 'leader' : ''}`;
+          item.setAttribute('draggable', 'true');
+          item.setAttribute('data-student-idx', mIdx);
+          item.setAttribute('data-group-idx', gIdx);
+
+          // Drag event listeners
+          item.addEventListener('dragstart', handleDragStart);
+          item.addEventListener('dragend', handleDragEnd);
+
+          item.innerHTML = `
+            <span>${member.name}</span>
+            <button class="crown-btn" onclick="toggleLeader(${gIdx}, ${mIdx})" title="조장 임명">
+              <i data-lucide="crown" style="width: 16px; height: 16px;"></i>
+            </button>
+          `;
+          body.appendChild(item);
+        });
+
+        card.appendChild(body);
+        groupsGrid.appendChild(card);
+      });
+
+      // Update Lucide icons on newly created items
+      lucide.createIcons();
+    }
+
+    // Action edits on results screen
+    function changeGroupName(groupIndex, newName) {
+      state.groups[groupIndex].name = newName;
+    }
+
+    function toggleLeader(groupIndex, studentIndex) {
+      // Toggle leader state for selected student
+      const currentLeaderVal = state.groups[groupIndex].members[studentIndex].isLeader;
+      
+      // Reset all other members in the same group to false (Only 1 leader per group)
+      state.groups[groupIndex].members.forEach(member => member.isLeader = false);
+      
+      // Set selected member
+      state.groups[groupIndex].members[studentIndex].isLeader = !currentLeaderVal;
+      
+      renderResults();
+    }
+
+    // HTML5 Drag and Drop Handlers
+    function handleDragStart(e) {
+      dragSrcStudentIndex = parseInt(this.getAttribute('data-student-idx'));
+      dragSrcGroupIndex = parseInt(this.getAttribute('data-group-idx'));
+      this.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/html', this.innerHTML);
+    }
+
+    function handleDragEnd(e) {
+      this.classList.remove('dragging');
+      // Clean drop highlights
+      const cards = document.querySelectorAll('.group-card');
+      cards.forEach(card => card.classList.remove('drag-over'));
+    }
+
+    function handleDragOver(e) {
+      e.preventDefault();
+      this.classList.add('drag-over');
+      return false;
+    }
+
+    function handleDragLeave(e) {
+      this.classList.remove('drag-over');
+    }
+
+    function handleDrop(e) {
+      e.preventDefault();
+      this.classList.remove('drag-over');
+      
+      const targetGroupIndex = parseInt(this.getAttribute('data-group-idx'));
+      
+      if (dragSrcGroupIndex !== null && dragSrcStudentIndex !== null) {
+        // Prevent drop on same group
+        if (dragSrcGroupIndex !== targetGroupIndex) {
+          // Get student object
+          const studentObj = state.groups[dragSrcGroupIndex].members[dragSrcStudentIndex];
+          
+          // Remove from source group
+          state.groups[dragSrcGroupIndex].members.splice(dragSrcStudentIndex, 1);
+          
+          // Push to target group
+          state.groups[targetGroupIndex].members.push(studentObj);
+          
+          // Re-render
+          renderResults();
+        }
+      }
+
+      // Reset drag states
+      dragSrcStudentIndex = null;
+      dragSrcGroupIndex = null;
+    }
+
+    // EXPORT FUNCTIONS
+
+    // 1. Copy Results to Clipboard as formatted text
+    function copyResultsToClipboard() {
+      if (state.groups.length === 0) return;
+
+      let text = "🎒 [모둠 편성 결과]\n\n";
+      state.groups.forEach(group => {
+        const leaders = group.members.filter(m => m.isLeader).map(m => m.name);
+        const members = group.members.filter(m => !m.isLeader).map(m => m.name);
+        
+        let membersStr = "";
+        if (leaders.length > 0) {
+          membersStr += `${leaders.join(', ')}(조장)`;
+          if (members.length > 0) membersStr += `, `;
+        }
+        membersStr += members.join(', ');
+
+        text += `📌 ${group.name} (${group.members.length}명): ${membersStr || '배정인원 없음'}\n`;
+      });
+
+      navigator.clipboard.writeText(text).then(() => {
+        alert('모둠 편성 결과가 클립보드에 깔끔하게 복사되었습니다!');
+      }).catch(err => {
+        alert('클립보드 복사에 실패했습니다.');
+      });
+    }
+
+    // 2. Export to Excel File (SheetJS)
+    function exportToExcel() {
+      if (state.groups.length === 0) return;
+
+      // Flatten structure for spreadsheet row-based data
+      const data = [];
+      state.groups.forEach(group => {
+        group.members.forEach(member => {
+          data.push({
+            "모둠": group.name,
+            "이름": member.name,
+            "역할": member.isLeader ? "조장" : "조원"
+          });
+        });
+      });
+
+      // Create workbook
+      const worksheet = XLSX.utils.json_to_sheet(data);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "모둠 결과");
+      
+      // Write file
+      XLSX.writeFile(workbook, "모둠_편성_결과.xlsx");
+    }
+
+    // 3. Export to PNG Image (html2canvas)
+    function exportToImage() {
+      const targetElement = document.getElementById('resultsContent');
+      if (!targetElement) return;
+
+      // Add temporary styling wrapper for cleaner capture screenshot
+      const actions = targetElement.querySelector('.action-bar');
+      actions.style.display = 'none'; // Temporarily hide export actions bar
+
+      html2canvas(targetElement, {
+        backgroundColor: '#FFFDF5',
+        scale: 2, // Retain sharp image quality
+        useCORS: true
+      }).then(canvas => {
+        actions.style.display = 'flex'; // Restore export actions bar
+        
+        // Trigger download
+        const link = document.createElement('a');
+        link.download = '모둠_편성_결과.png';
+        link.href = canvas.toDataURL();
+        link.click();
+      }).catch(err => {
+        actions.style.display = 'flex';
+        alert('이미지 저장 중 오류가 발생했습니다.');
+      });
+    }
+  </script>
+</body>
+</html>
